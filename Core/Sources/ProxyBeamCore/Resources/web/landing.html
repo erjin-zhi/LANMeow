@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>{{PRODUCT_NAME}} · 接入代理</title>
+<style>
+:root {
+  --bg: #f2f2f7;
+  --card: #ffffff;
+  --fill: rgba(118, 118, 128, .12);
+  --label: #000000;
+  --secondary: rgba(60, 60, 67, .62);
+  --tertiary: rgba(60, 60, 67, .32);
+  --separator: rgba(60, 60, 67, .18);
+  --tint: #0071e3;
+  --tint-text: #ffffff;
+  --green: #248a3d;
+  --orange: #c93400;
+  --glass: rgba(250, 250, 252, .62);
+  --glass-edge: rgba(255, 255, 255, .75);
+  --glass-shade: rgba(0, 0, 0, .08);
+  --shadow: 0 8px 32px rgba(0, 0, 0, .08), 0 1px 2px rgba(0, 0, 0, .06);
+  --radius-card: 26px;
+  --radius-row: 14px;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: light dark;
+  font-family: system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --card: #1c1c1e;
+    --fill: rgba(118, 118, 128, .24);
+    --label: #ffffff;
+    --secondary: rgba(235, 235, 245, .62);
+    --tertiary: rgba(235, 235, 245, .3);
+    --separator: rgba(84, 84, 88, .6);
+    --tint: #0a84ff;
+    --green: #30d158;
+    --orange: #ff9f0a;
+    --glass: rgba(30, 30, 32, .58);
+    --glass-edge: rgba(255, 255, 255, .16);
+    --glass-shade: rgba(0, 0, 0, .4);
+    --shadow: 0 8px 32px rgba(0, 0, 0, .5);
+  }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --secondary: color-mix(in srgb, var(--label) 82%, transparent);
+    --separator: color-mix(in srgb, var(--label) 50%, transparent);
+    --glass-edge: color-mix(in srgb, var(--label) 60%, transparent);
+  }
+}
+
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  color: var(--label);
+  background: var(--bg);
+  line-height: 1.45;
+  font-size: 1rem;
+}
+/* 页面顶部一层柔和的彩色光晕，让上方的玻璃有东西可以折射 */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  block-size: 420px;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 70% at 15% 0%, rgba(10, 132, 255, .28), transparent 70%),
+    radial-gradient(50% 60% at 90% 10%, rgba(191, 90, 242, .22), transparent 70%),
+    radial-gradient(40% 50% at 55% 30%, rgba(48, 209, 88, .14), transparent 70%);
+}
+
+/* ---------- Liquid Glass（只用在导航层：顶栏和分段控件） ---------- */
+.glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: .5px solid var(--glass-edge);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    inset 0 -1px 1px var(--glass-shade),
+    0 6px 24px rgba(0, 0, 0, .10);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: var(--card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  body::before { display: none; }
+}
+@media (prefers-contrast: more) {
+  .glass { border-width: 1.5px; }
+}
+
+.topbar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 10;
+  padding: max(10px, env(safe-area-inset-top)) 16px 10px;
+}
+.topbar-inner {
+  max-inline-size: 560px;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px 8px 14px;
+  border-radius: 999px;
+}
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 650; font-size: 1.0625rem; letter-spacing: -.01em; white-space: nowrap; }
+.brand-mark { inline-size: 32px; block-size: 32px; flex: none; }
+.status {
+  border: 0; font-family: inherit;
+  margin-inline-start: auto;
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: .8125rem; color: var(--secondary);
+  padding: 4px 10px; border-radius: 999px; background: var(--fill);
+  white-space: nowrap; min-inline-size: 0; max-inline-size: 60%;
+}
+.status-source { overflow: hidden; text-overflow: ellipsis; }
+.status-source:empty { display: none; }
+/* 窄屏优先显示完整应用名和在线状态，代理名称见下方说明。 */
+@media (max-width: 359px) { .status-source { display: none; } }
+.status::before { content: ""; inline-size: 7px; block-size: 7px; border-radius: 50%; background: var(--green); flex: none; }
+.status[data-state]::before { background: var(--orange); }
+.status[data-state] { cursor: pointer; color: var(--tint); padding-inline: 6px; }
+
+main {
+  max-inline-size: 560px;
+  margin-inline: auto;
+  padding: 8px 16px calc(40px + env(safe-area-inset-bottom));
+}
+.hero { padding: 18px 6px 14px; }
+.hero h1 { margin: 0; font-size: clamp(1.75rem, 6vw, 2.125rem); line-height: 1.15; letter-spacing: -.02em; font-weight: 750; }
+.hero p { margin: 6px 0 0; color: var(--secondary); }
+
+/* ---------- 分段控件（tablist） ---------- */
+.segmented {
+  position: sticky;
+  inset-block-start: calc(max(10px, env(safe-area-inset-top)) + 58px);
+  z-index: 9;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  padding: 4px;
+  margin: 4px 0 18px;
+  border-radius: 999px;
+}
+.segmented [role="tab"] {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  font: inherit;
+  font-size: .9375rem;
+  font-weight: 590;
+  color: var(--label);
+  background: transparent;
+  min-block-size: 40px;
+  border-radius: 999px;
+  position: relative;
+  cursor: pointer;
+  transition: background-color .2s, color .2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.segmented [role="tab"][aria-selected="true"] {
+  background: var(--card);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .14), inset 0 1px 0 var(--glass-edge);
+}
+/* 不只靠颜色：选中项下方有一条短线（强制颜色模式下也保留） */
+.segmented [role="tab"][aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 38% 5px;
+  border-block-end: 2px solid var(--tint);
+  border-radius: 2px;
+}
+.segmented [role="tab"]:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
+
+/* ---------- 内容卡片（不透明，保证文字清晰） ---------- */
+.card {
+  background: var(--card);
+  border-radius: var(--radius-card);
+  padding: 18px 18px 16px;
+  margin-block-end: 14px;
+  box-shadow: var(--shadow);
+}
+@media (prefers-contrast: more) { .card { outline: 1px solid var(--separator); } }
+.card h2 { margin: 0; font-size: 1.1875rem; letter-spacing: -.01em; font-weight: 680; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.card > p, .card .lead { margin: 6px 0 0; color: var(--secondary); font-size: .9375rem; }
+.badge {
+  font-size: .75rem; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+  color: var(--tint); background: color-mix(in srgb, var(--tint) 14%, transparent);
+}
+.badge.green { color: var(--green); background: color-mix(in srgb, var(--green) 14%, transparent); }
+
+.steps { margin: 14px 0 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 10px; }
+.steps li { counter-increment: step; display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start; font-size: .9375rem; }
+.steps li::before {
+  content: counter(step);
+  inline-size: 24px; block-size: 24px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: .8125rem; font-weight: 700;
+  color: var(--tint); background: color-mix(in srgb, var(--tint) 13%, transparent);
+  margin-block-start: 1px;
+}
+.path { font-weight: 600; }
+
+.note { margin: 12px 0 0; padding: 10px 12px; border-radius: var(--radius-row); background: var(--fill); color: var(--secondary); font-size: .875rem; }
+.note.warn { color: var(--orange); background: color-mix(in srgb, var(--orange) 12%, transparent); }
+
+/* ---------- 按钮 ---------- */
+.btn {
+  appearance: none;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  inline-size: 100%;
+  min-block-size: 50px;
+  margin-block-start: 14px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit; font-size: 1.0625rem; font-weight: 620;
+  text-decoration: none;
+  cursor: pointer;
+  color: var(--tint-text);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tint) 88%, white), var(--tint));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -1px 0 rgba(0, 0, 0, .12), 0 4px 14px color-mix(in srgb, var(--tint) 35%, transparent);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .15s, filter .15s;
+}
+.btn:active { transform: scale(.98); filter: brightness(.95); }
+.btn:focus-visible { outline: 2px solid var(--tint); outline-offset: 3px; }
+.btn.secondary {
+  color: var(--tint);
+  background: color-mix(in srgb, var(--tint) 12%, transparent);
+  box-shadow: inset 0 1px 0 var(--glass-edge);
+}
+.btn.small { min-block-size: 38px; font-size: .9375rem; inline-size: auto; margin: 0; padding: 0 16px; }
+@media (prefers-reduced-motion: reduce) { .btn, .segmented [role="tab"] { transition: none; } .btn:active { transform: none; } }
+
+/* ---------- 可复制的值 ---------- */
+.field { margin-block-start: 12px; }
+.field-label { font-size: .8125rem; color: var(--secondary); margin: 0 4px 4px; }
+.copyable {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 6px 6px 14px;
+  border-radius: var(--radius-row);
+  background: var(--fill);
+}
+.copyable code {
+  flex: 1; min-inline-size: 0;
+  font-family: var(--mono); font-size: .8125rem;
+  overflow-wrap: anywhere;
+  user-select: all; -webkit-user-select: all;
+  padding-block: 6px;
+}
+.copyable.big code { font-size: 1.375rem; font-weight: 600; letter-spacing: .01em; }
+.copy { position: relative; flex: none; }
+.copy-button {
+  appearance: none; border: 0; cursor: pointer;
+  min-inline-size: 44px; min-block-size: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font: inherit; font-size: .875rem; font-weight: 600;
+  color: var(--tint);
+  background: var(--card);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .1);
+  display: inline-flex; align-items: center; gap: 4px;
+}
+.copy-button:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
+.copy-button .icon-done { display: none; }
+.copy-button[data-copied] { color: var(--green); }
+.copy-button[data-copied] .icon-copy { display: none; }
+.copy-button[data-copied] .icon-done { display: inline; }
+.copy-button svg { inline-size: 16px; block-size: 16px; }
+.tip {
+  position: absolute; inset-block-end: calc(100% + 6px); inset-inline-end: 0;
+  padding: 4px 8px; border-radius: 8px;
+  font-size: .75rem; white-space: nowrap;
+  color: #fff; background: rgba(0, 0, 0, .78);
+  opacity: 0; transition: opacity .15s;
+  pointer-events: none;
+}
+.tip:not(:empty) { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .tip { transition: none; } }
+
+/* ---------- 品牌说明（手风琴） ---------- */
+details.brand-steps { border-block-start: .5px solid var(--separator); }
+details.brand-steps:first-of-type { margin-block-start: 14px; }
+details.brand-steps summary {
+  list-style: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between;
+  min-block-size: 46px; font-weight: 590;
+}
+details.brand-steps summary::-webkit-details-marker { display: none; }
+details.brand-steps summary::after {
+  content: ""; inline-size: 8px; block-size: 8px;
+  border-inline-end: 2px solid var(--tertiary); border-block-end: 2px solid var(--tertiary);
+  transform: rotate(45deg); transition: transform .2s; margin-inline-end: 4px;
+}
+details.brand-steps[open] summary::after { transform: rotate(-135deg); }
+details.brand-steps summary:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; border-radius: 8px; }
+details.brand-steps p { margin: 0 0 12px; color: var(--secondary); font-size: .9375rem; }
+@media (prefers-reduced-motion: reduce) { details.brand-steps summary::after { transition: none; } }
+
+/* ---------- 列表（客户端） ---------- */
+.list { margin: 12px 0 0; padding: 0; list-style: none; }
+.list > li { padding: 14px 0; border-block-start: .5px solid var(--separator); }
+.list > li:first-child { border-block-start: 0; padding-block-start: 6px; }
+.app-head { display: flex; align-items: center; gap: 12px; }
+.app-icon {
+  inline-size: 44px; block-size: 44px; border-radius: 11px; flex: none;
+  display: block; object-fit: contain;
+}
+.app-meta { flex: 1; min-inline-size: 0; }
+.app-name { font-weight: 640; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.app-sub { font-size: .8125rem; color: var(--secondary); }
+.app-actions { margin-block-start: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.app-actions .btn { margin: 0; min-block-size: 42px; font-size: .9375rem; }
+.direct-downloads { border-block-end: .5px solid var(--separator); }
+.app-head .btn { flex: none; }
+@media (max-width: 420px) {
+  .app-head { gap: 8px; }
+  .app-head .btn { padding-inline: 10px; font-size: .8125rem; }
+}
+.sha { font-family: var(--mono); font-size: .6875rem; color: var(--tertiary); overflow-wrap: anywhere; margin-block-start: 6px; }
+details.more summary { cursor: pointer; color: var(--tint); font-size: .875rem; min-block-size: 32px; display: flex; align-items: center; }
+details.more ul { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+details.more a { color: var(--tint); font-size: .875rem; text-decoration: none; overflow-wrap: anywhere; }
+details.more a span { color: var(--secondary); }
+.skeleton { block-size: 64px; border-radius: var(--radius-row); background: var(--fill); margin-block-start: 10px; }
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton { animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .5; } }
+}
+
+[role="tabpanel"] { scroll-margin-block-start: calc(max(10px, env(safe-area-inset-top)) + 122px); }
+footer { text-align: center; color: var(--tertiary); font-size: .75rem; padding: 10px 0 0; }
+a { color: var(--tint); }
+
+/* 中等宽度保留单列，宽屏让配置和下载同时可见。 */
+@media (min-width: 640px) {
+  .topbar-inner { max-inline-size: 708px; }
+  main { max-inline-size: 740px; }
+}
+@media (min-width: 900px) {
+  .topbar { padding-inline: 32px; }
+  .topbar-inner { max-inline-size: 1152px; padding-inline: 16px; }
+  main {
+    --columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    display: grid;
+    grid-template-columns: var(--columns);
+    gap: 24px;
+    max-inline-size: 1216px;
+    padding: 24px 32px 48px;
+  }
+  .hero { padding: 0 6px; }
+  .hero h1 { font-size: 2rem; }
+  .hero p { overflow-wrap: anywhere; }
+  .segmented { align-self: center; margin: 0; }
+  [role="tabpanel"], footer { grid-column: 1 / -1; }
+  [role="tabpanel"]:not([hidden]) {
+    display: grid;
+    grid-template-columns: var(--columns);
+    column-gap: 24px;
+    align-items: start;
+  }
+  .card { padding: 24px; margin-block-end: 20px; }
+  .card h2 { font-size: 1.3125rem; }
+  .card > .lead { margin-block-start: 10px; line-height: 1.6; }
+  .field { margin-block-start: 20px; }
+  .field-label { margin-block-end: 8px; font-size: .9375rem; font-weight: 600; color: var(--label); }
+  .copyable { padding: 10px 10px 10px 16px; }
+  .copyable code { word-break: break-all; }
+  .note { margin-block-start: 18px; line-height: 1.6; }
+  .client-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; }
+  .client-item .app-actions { margin: 0; }
+  .client-item .app-actions .btn { padding-inline: 12px; font-size: .875rem; }
+  .client-item > :is(.sha, details, .note) { grid-column: 1 / -1; }
+  .client-item .sha, .client-item details { padding-inline-start: 56px; }
+}
+@media (min-width: 900px) and (min-height: 720px) {
+  #content-windows, #content-macos { position: sticky; inset-block-start: 88px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner glass">
+    <div class="brand">
+      <img class="brand-mark" alt="" src="data:image/png;base64,{{ICON_PNG}}">
+      {{PRODUCT_NAME}}
+    </div>
+    <button type="button" class="status" id="status" aria-live="polite" disabled><span class="status-source"></span>在线</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>接入 Mac 上的代理</h1>
+    <p id="hero-sub"></p>
+  </section>
+
+  <div class="segmented glass" role="tablist" aria-label="选择你的设备">
+    <button type="button" role="tab" id="tab-ios" aria-selected="true" tabindex="0">iPhone</button>
+    <button type="button" role="tab" id="tab-android" aria-selected="false" tabindex="-1">安卓</button>
+    <button type="button" role="tab" id="tab-windows" aria-selected="false" tabindex="-1">Windows</button>
+    <button type="button" role="tab" id="tab-macos" aria-selected="false" tabindex="-1">Mac</button>
+  </div>
+
+  <!-- 标签页使用 #ios 等片段，避免同名元素让浏览器载入时跳过页首说明。 -->
+  <div role="tabpanel" id="panel-ios" aria-labelledby="tab-ios"><div class="panel-inner" id="content-ios"></div></div>
+  <div role="tabpanel" id="panel-android" aria-labelledby="tab-android" hidden><div class="panel-inner" id="content-android"></div></div>
+  <div role="tabpanel" id="panel-windows" aria-labelledby="tab-windows" hidden><div class="panel-inner" id="content-windows"></div></div>
+  <div role="tabpanel" id="panel-macos" aria-labelledby="tab-macos" hidden><div class="panel-inner" id="content-macos"></div></div>
+
+  <footer>由这台 Mac 上的{{PRODUCT_NAME}} 提供 · 页面里的链接只在同一网络内有效</footer>
+</main>
+
+<script id="pb-data" type="application/json">/*__DATA__*/</script>
+<script>
+(() => {
+  'use strict';
+  const D = JSON.parse(document.getElementById('pb-data').textContent);
+
+  // ---------- 小工具：只用 textContent 写入数据，避免注入 ----------
+  function h(tag, attrs, ...children) {
+    const el = document.createElement(tag);
+    for (const [key, value] of Object.entries(attrs || {})) {
+      if (value == null || value === false) continue;
+      if (key === 'class') el.className = value;
+      else if (key === 'text') el.textContent = value;
+      else el.setAttribute(key, value === true ? '' : value);
+    }
+    for (const child of children.flat()) {
+      if (child == null || child === false) continue;
+      el.append(child instanceof Node ? child : document.createTextNode(String(child)));
+    }
+    return el;
+  }
+  const svg = (markup) => { const t = document.createElement('template'); t.innerHTML = markup; return t.content.firstElementChild; };
+  const ICON_COPY = '<svg class="icon-copy" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="5" width="8.5" height="8.5" rx="2"/><path d="M10.5 3.5v-.5A1.5 1.5 0 0 0 9 1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5"/></svg>';
+  const ICON_DONE = '<svg class="icon-done" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg>';
+  const fmtSize = (n) => n >= 1048576 ? (n / 1048576).toFixed(n >= 104857600 ? 0 : 1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  const fmtDate = (s) => { try { return new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'short', day: 'numeric' }).format(new Date(s)); } catch { return ''; } };
+  let uid = 0;
+
+  // ---------- 复制：页面是局域网 http，navigator.clipboard 不可用时退回 execCommand ----------
+  function legacyCopy(text) {
+    const previous = document.activeElement;
+    const field = Object.assign(document.createElement('textarea'), { value: text });
+    field.setAttribute('readonly', '');
+    field.style.cssText = 'position:fixed;inset-block-start:0;opacity:0';
+    document.body.append(field);
+    field.select();
+    field.setSelectionRange(0, text.length);
+    try { return document.execCommand('copy'); } finally { field.remove(); previous?.focus({ preventScroll: true }); }
+  }
+  const timers = new WeakMap();
+  let lastMessage = '';
+  function report(button, ok) {
+    const tip = button.nextElementSibling;
+    clearTimeout(timers.get(button));
+    button.removeAttribute('data-copied');
+    let message = ok ? '已复制' : '复制失败，请长按文字手动复制';
+    if (message === lastMessage) message += ' ';
+    lastMessage = message;
+    tip.textContent = '';
+    if (ok) button.setAttribute('data-copied', '');
+    requestAnimationFrame(() => (tip.textContent = message));
+    timers.set(button, setTimeout(() => { button.removeAttribute('data-copied'); tip.textContent = ''; }, 2000));
+  }
+  async function copy(button, target) {
+    const text = target.textContent.trim();
+    if (!text) return;
+    let ok = false;
+    // execCommand 必须在点击的同一时刻同步调用，所以先试它（http 页面上 clipboard API 根本不存在）
+    if (!navigator.clipboard) ok = legacyCopy(text);
+    else {
+      try { await navigator.clipboard.writeText(text); ok = true; } catch { ok = legacyCopy(text); }
+    }
+    report(button, ok);
+  }
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('.copy-button');
+    if (!button) return;
+    const target = document.getElementById(button.dataset.for);
+    if (target) copy(button, target);
+  });
+
+  function copyField(label, value, { big = false, name } = {}) {
+    const id = 'v' + (++uid);
+    return h('div', { class: 'field' },
+      label ? h('div', { class: 'field-label', text: label }) : null,
+      h('div', { class: 'copyable' + (big ? ' big' : '') },
+        h('code', { id, text: value }),
+        h('span', { class: 'copy' },
+          h('button', { type: 'button', class: 'copy-button', 'data-for': id, 'aria-label': '复制' + (name || label || '') },
+            svg(ICON_COPY), svg(ICON_DONE), h('span', { text: '复制' })),
+          h('span', { class: 'tip', role: 'status' }))));
+  }
+  const card = (...children) => h('section', { class: 'card' }, ...children);
+  const steps = (...items) => h('ol', { class: 'steps' }, items.map((item) => h('li', null, h('span', null, ...[].concat(item)))));
+  const path = (text) => h('span', { class: 'path', text });
+  const note = (text, warn) => h('p', { class: 'note' + (warn ? ' warn' : ''), text });
+  function appIcon(id) {
+    const image = D.icons[id];
+    return image ? h('img', { class: 'app-icon', alt: '', src: 'data:image/webp;base64,' + image }) : null;
+  }
+
+  // ---------- 客户端下载的共享状态（下面各平台面板会用到） ----------
+  const HINTS = {
+    android: '下载完成后点通知栏里的文件安装。第一次会提示「允许安装未知应用」，按提示允许一次即可。大多数手机选 arm64 版。',
+    windows: '默认推荐 x64 安装包。如需 ARM64 或便携版，可在「其他版本」中查看。',
+    macos: '使用 Intel 芯片的 Mac，请在「其他版本」中选择 Intel、x64 或通用版。',
+  };
+  const loaders = new Map();
+  const loaded = new Set();
+
+  // ---------- 顶部状态 ----------
+  document.head.append(h('link', { rel: 'icon', type: 'image/png', href: document.querySelector('.brand-mark').src }));
+  const status = document.getElementById('status');
+  const proxyText = [D.http ? 'HTTP ' + D.http : null, D.socks ? 'SOCKS5 ' + D.socks : null].filter(Boolean).join(' · ');
+  status.querySelector('.status-source').textContent = D.source || '';
+  document.getElementById('hero-sub').textContent = proxyText
+    ? `用的是 Mac 上 ${D.source || '代理工具'} 的代理。选你的设备，照着做就行。`
+    : 'Mac 上没有可用的代理。';
+  status.title = proxyText;
+  // 状态检查不延长共享时限。只有用户点击刷新才重载，保留当前平台和阅读位置。
+  status.addEventListener('click', () => {
+    if (status.dataset.state === 'changed') location.reload();
+    else checkStatus();
+  });
+  async function checkStatus() {
+    if (document.hidden) return;
+    let state = 'online';
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      const response = await fetch(D.apiBase + '/status', { cache: 'no-store', signal: controller.signal });
+      if (!response.ok) state = 'expired';
+      else if (await response.text() !== String(D.version)) state = 'changed';
+    } catch {
+      state = 'off';
+    } finally {
+      clearTimeout(timer);
+    }
+    if (state !== 'online') {
+      status.dataset.state = state;
+      status.disabled = false;
+      status.textContent = { changed: '刷新配置', expired: '请重新扫码', off: '离线 · 重试' }[state];
+      status.title = state === 'changed' ? 'Mac 上的配置已变更，点击刷新' : '请确认 Mac 上的服务仍在运行，或重新扫码打开';
+      if (state === 'changed') {
+        const profile = document.getElementById('wifi-profile');
+        if (profile) {
+          document.getElementById('wifi-summary').textContent = 'Mac 上的配置已变更，请刷新后再下载。';
+          profile.textContent = '刷新配置';
+          profile.href = location.href;
+          profile.onclick = event => { event.preventDefault(); location.reload(); };
+        }
+      }
+    } else if (!status.disabled) {
+      delete status.dataset.state;
+      status.disabled = true;
+      status.replaceChildren(h('span', { class: 'status-source', text: D.source }), '在线');
+      status.title = proxyText;
+    }
+  }
+  document.addEventListener('visibilitychange', checkStatus);
+  setInterval(checkStatus, 15000);
+  const host = D.host;
+  const httpPort = D.http ? D.http.split(':').pop() : '';
+
+  // ---------- iPhone ----------
+  const ios = document.getElementById('content-ios');
+  if (D.iphone.profileURL) {
+    ios.append(card(
+      h('h2', null, '一键安装', h('span', { class: 'badge', text: '推荐' })),
+      h('p', { id: 'wifi-summary', class: 'lead', text: `下载描述文件后，iPhone 连接 Wi-Fi「${D.iphone.ssid}」时就会自动走代理。` }),
+      h('a', { id: 'wifi-profile', class: 'btn', href: D.iphone.profileURL }, '下载 Wi-Fi 代理描述文件'),
+      steps(
+        '点上面的按钮，在弹窗里选「允许」。',
+        ['打开「设置」，点顶部的 ', path('已下载描述文件'), '。'],
+        ['点右上角「安装」，输入锁屏密码，再点「安装」。显示“未签名”是正常的。'],
+        '确认已连上这个 Wi-Fi，打开网页试试。'),
+      note('取消代理：设置 → 通用 → VPN 与设备管理 → 点“{{PRODUCT_NAME}}”描述文件（旧版可能显示为“光桥”或“proxy-beam”）→ 移除描述文件。')));
+  } else {
+    ios.append(card(
+      h('h2', null, '一键安装'),
+      note('请在 Mac 上填写 Wi-Fi 名称和密码，免密网络勾选「开放网络」，再刷新本页。也可以直接用下面的手动设置。', true)));
+  }
+  if (D.mode === 'pac') {
+    ios.append(card(
+      h('h2', null, '手动设置'),
+      h('p', { class: 'lead', text: '不想装描述文件，可以在 Wi-Fi 设置里填一个自动代理网址。' }),
+      steps(
+        ['打开 ', path('设置 → 无线局域网'), '，点当前 Wi-Fi 右边的 ⓘ。'],
+        ['滑到底部点 ', path('配置代理'), '，选 ', path('自动'), '。'],
+        '把下面的网址粘贴到「URL」，点「存储」。'),
+      copyField('URL', D.pacURL, { name: '自动代理网址' }),
+      note('取消代理：回到同一页面，选「关闭」。')));
+  } else {
+    ios.append(card(
+      h('h2', null, '手动设置'),
+      h('p', { class: 'lead', text: '不想装描述文件，也可以在 Wi-Fi 设置里手动填，只需要两项。' }),
+      steps(
+        ['打开 ', path('设置 → 无线局域网'), '，点当前 Wi-Fi 右边的 ⓘ。'],
+        ['滑到底部点 ', path('配置代理'), '，选 ', path('手动'), '。'],
+        '填写下面的服务器和端口，「鉴定」保持关闭，点「存储」。'),
+      copyField('服务器', host, { big: true }),
+      copyField('端口', httpPort, { big: true }),
+      note('取消代理：回到同一页面，选「关闭」。')));
+  }
+  ios.after(card(
+    h('h2', null, '代理 App'),
+    h('p', { class: 'lead', text: '想按规则分流或在蜂窝网络下使用，可以从 App Store 下载代理 App。' }),
+    h('ul', { class: 'list' }, D.appStore.map(app => h('li', null,
+      h('div', { class: 'app-head' },
+        appIcon(app.iconID),
+        h('div', { class: 'app-meta' },
+          h('div', { class: 'app-name', text: app.name }),
+          h('div', { class: 'app-sub', text: `${app.summary} · ${app.price}` })),
+        h('a', { class: 'btn secondary small', href: app.url, rel: 'noreferrer',
+          'aria-label': `在${app.isUSStore ? '美区' : ''} App Store 查看 ${app.name}` },
+          app.isUSStore ? '美区 App Store' : '查看'))))),
+    note('可用性和价格以你所在地区的 App Store 为准。')));
+
+  // ---------- 安卓 ----------
+  const android = document.getElementById('content-android');
+  const brands = [
+    ['小米 · Redmi（澎湃 OS）', '设置 → WLAN → 点已连接网络右侧的箭头 → 代理 → 手动。'],
+    ['华为 · 荣耀', '设置 → WLAN → 长按已连接网络 → 修改网络 → 勾选「显示高级选项」→ 代理 → 手动。'],
+    ['OPPO · 一加 · realme（ColorOS）', '设置 → WLAN → 点已连接网络右侧的 ⓘ → 代理 → 手动。'],
+    ['vivo · iQOO（OriginOS）', '设置 → WLAN → 点已连接网络右侧的 ⓘ → 代理 → 手动。'],
+    ['三星（One UI）', '设置 → 连接 → WLAN → 点已连接网络右侧的齿轮 → 查看更多 → 代理 → 手动。'],
+    ['Pixel 和原生安卓', '设置 → 网络和互联网 → 互联网 → 点已连接网络右侧的齿轮 → 右上角编辑（铅笔）→ 高级选项 → 代理 → 手动。'],
+  ];
+  if (D.mode === 'pac') {
+    android.append(card(
+      h('h2', null, '照着填', h('span', { class: 'badge', text: '不用装 App' })),
+      h('p', { class: 'lead', text: '在 Wi-Fi 设置里把代理改为「自动配置」（部分手机叫“代理自动配置”或“PAC”），填入下面的网址。' }),
+      copyField('PAC 网址', D.pacURL, { name: 'PAC 网址' }),
+      brands.map(([name, text]) => h('details', { class: 'brand-steps', name: 'brand' },
+        h('summary', { text: name }), h('p', { text: text.replace('手动', '自动配置') }))),
+      note('取消代理：回到同一页面，把代理改为「无」。')));
+  } else {
+    android.append(card(
+      h('h2', null, '照着填', h('span', { class: 'badge', text: '不用装 App' })),
+      h('p', { class: 'lead', text: '在 Wi-Fi 设置里把代理改为「手动」，填两项就行，浏览器和大多数 App 都会生效。' }),
+      copyField('代理服务器主机名', host, { big: true, name: '主机名' }),
+      copyField('代理服务器端口', httpPort, { big: true, name: '端口' }),
+      brands.map(([name, text]) => h('details', { class: 'brand-steps', name: 'brand' },
+        h('summary', { text: name }), h('p', { text }))),
+      note('取消代理：回到同一页面，把代理改为「无」。')));
+  }
+  android.append(card(
+    h('h2', null, '一键导入', h('span', { class: 'badge green', text: '全部 App 生效' })),
+    h('p', { class: 'lead', text: '已经装了 FlClash 或 Clash Meta for Android，点一下就能导入，所有 App 的流量都会走 Mac 上的代理。' }),
+    h('a', { class: 'btn', href: D.android.clashImport }, '导入到 Clash 类 App'),
+    steps('点上面的按钮，选择用 FlClash（或 Clash Meta）打开。', '确认导入，然后在 App 里打开开关，允许建立 VPN 连接。'),
+    note('还没装？先在下面下载 FlClash，装好后回到本页再点导入。取消：在 App 里关掉开关或删除这个配置。')));
+  android.after(downloadsCard('android'));
+
+  // ---------- Windows ----------
+  const windows = document.getElementById('content-windows');
+  windows.append(card(
+    h('h2', null, 'Windows 代理设置'),
+    h('p', { class: 'lead', text: '在 Windows 电脑上按 Win + X，选「终端」或「Windows PowerShell」，粘贴下面的命令后回车。' }),
+    copyField('设置代理', D.commands.windowsOn, { name: 'Windows 设置命令' }),
+    copyField('取消代理', D.commands.windowsOff, { name: 'Windows 取消命令' }),
+    note('只改当前用户的系统代理，不需要管理员权限，浏览器立即生效。设置前会自动备份，取消时原样恢复。')));
+  windows.after(downloadsCard('windows'));
+
+  // ---------- Mac ----------
+  const macos = document.getElementById('content-macos');
+  macos.append(card(
+    h('h2', null, 'Mac 代理设置'),
+    h('p', { class: 'lead', text: '在另一台 Mac 上打开「终端」，粘贴下面的命令后回车。' }),
+    copyField('设置代理', D.commands.macOn, { name: 'Mac 设置命令' }),
+    copyField('取消代理', D.commands.macOff, { name: 'Mac 取消命令' }),
+    note('会设置所有网络（Wi-Fi、有线）的 HTTP、HTTPS 和 SOCKS 代理，并自动备份原设置。提示权限不足时，把命令末尾的 sh 改成 sudo sh。')));
+  macos.after(downloadsCard('macos'));
+
+  // ---------- 客户端下载（Mac 经代理从 GitHub 拉取后转发） ----------
+  function downloadsCard(platform) {
+    const list = h('div', null, h('div', { class: 'skeleton' }), h('div', { class: 'skeleton' }), h('div', { class: 'skeleton' }));
+    const direct = D.directDownloads.filter(app => app.platform === platform);
+    const section = card(
+      h('h2', null, '下载客户端'),
+      h('p', { class: 'lead', text: '已有代理客户端或只想设置系统代理，可以跳过这一步。' }),
+      direct.length ? h('ul', { class: 'list direct-downloads' }, direct.map(app => h('li', null,
+        h('div', { class: 'app-head' },
+          appIcon(app.id),
+          h('div', { class: 'app-meta' },
+            h('div', { class: 'app-name', text: app.name }),
+            h('div', { class: 'app-sub', text: app.summary })),
+          h('a', { class: 'btn secondary small', href: app.url, rel: 'noreferrer', 'aria-label': '从官网下载 ' + app.name }, '官网下载'))))) : null,
+      h('p', { class: 'note', text: '下列安装包由共享代理的 Mac 从 GitHub 获取并转发。' }),
+      list,
+      note(HINTS[platform]));
+    section.dataset.platform = platform;
+    section.dataset.loaded = '';
+    loaders.set(platform, () => load(platform, list));
+    return section;
+  }
+  async function load(platform, list) {
+    if (loaded.has(platform)) return;
+    loaded.add(platform);
+    try {
+      const response = await fetch(`${D.apiBase}/clients/${platform}`, { cache: 'no-store' });
+      if (!response.ok) throw new Error(response.status);
+      const data = await response.json();
+      list.replaceChildren(h('ul', { class: 'list' }, data.clients.map(clientItem)));
+    } catch {
+      loaded.delete(platform);
+      const retry = h('button', { type: 'button', class: 'btn secondary small' }, '重试');
+      retry.addEventListener('click', () => load(platform, list));
+      list.replaceChildren(h('p', { class: 'note warn', text: '暂时取不到版本信息，可能是 Mac 上的代理连不上 GitHub。' }), h('div', { class: 'app-actions' }, retry));
+    }
+  }
+  function clientItem(c) {
+    const head = h('div', { class: 'app-head' },
+      appIcon(c.id),
+      h('div', { class: 'app-meta' },
+        h('div', { class: 'app-name' }, c.name, c.primary?.cached ? h('span', { class: 'badge green', text: '已缓存' }) : null),
+        h('div', { class: 'app-sub', text: [c.version, c.publishedAt ? fmtDate(c.publishedAt) : null, c.summary].filter(Boolean).join(' · ') })));
+    if (c.error || !c.primary) return h('li', null, head, h('p', { class: 'note', text: c.error || '暂无安装包' }));
+    const actions = h('div', { class: 'app-actions' },
+      h('a', { class: 'btn small', href: c.primary.url, download: c.primary.name }, `下载 · ${fmtSize(c.primary.size)}`));
+    const parts = [head, actions,
+      h('div', { class: 'sha', title: c.primary.sha256 ? 'SHA-256 ' + c.primary.sha256 : null,
+        text: `${c.primary.name}${c.primary.sha256 ? ' · SHA-256 ' + c.primary.sha256.slice(0, 8) + '…' + c.primary.sha256.slice(-6) : ''}` })];
+    if (c.others.length) {
+      parts.push(h('details', { class: 'more' },
+        h('summary', { text: `其他版本（${c.others.length}）` }),
+        h('ul', null, c.others.map((f) => h('li', null,
+          h('a', { href: f.url, download: f.name }, f.name, h('span', { text: ` · ${fmtSize(f.size)}${f.cached ? ' · 已缓存' : ''}` })))))));
+    }
+    return h('li', { class: 'client-item' }, ...parts);
+  }
+
+  // ---------- 分段控件：方向键切换，选中跟随焦点 ----------
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  function select(tab, userInitiated) {
+    const changed = tab.getAttribute('aria-selected') !== 'true';
+    const scrolled = document.querySelector('.hero').getBoundingClientRect().bottom < 70;
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute('aria-selected', on);
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.id.replace('tab-', 'panel-')).hidden = !on;
+    }
+    const platform = tab.id.replace('tab-', '');
+    loaders.get(platform)?.();
+    if (userInitiated) {
+      tab.focus({ preventScroll: true });
+      if (changed && scrolled) document.getElementById('panel-' + platform).scrollIntoView({ block: 'start' });
+      history.replaceState(null, '', '#' + platform);
+    }
+  }
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => select(tab, true));
+    tab.addEventListener('keydown', (event) => {
+      const keys = { ArrowRight: 1, ArrowLeft: -1, Home: -index, End: tabs.length - 1 - index };
+      if (!(event.key in keys)) return;
+      event.preventDefault();
+      select(tabs[(index + keys[event.key] + tabs.length) % tabs.length], true);
+    });
+  });
+
+  function detect() {
+    const fromHash = location.hash.slice(1);
+    if (tabs.some((t) => t.id === 'tab-' + fromHash)) return fromHash;
+    const ua = navigator.userAgent;
+    if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+    if (/Android/.test(ua)) return 'android';
+    if (/Windows/.test(ua)) return 'windows';
+    if (/Macintosh/.test(ua)) return 'macos';
+    return 'ios';
+  }
+  select(document.getElementById('tab-' + detect()), false);
+})();
+</script>
+</body>
+</html>

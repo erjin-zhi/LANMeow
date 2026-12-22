@@ -1,0 +1,2 @@
+SS 旧版 = custom, 203.0.113.20, 8388, chacha20-ietf-poly1305, sspass, http://example.invalid/SSEncrypt.module, obfs=tls, obfs-host=example.com
+VMess = vmess, 203.0.113.21, 443, username=33333333-2222-3333-4444-555555555555, tls=true, ws=true, ws-path=/v, sni=v.example.com, skip-cert-verify=true

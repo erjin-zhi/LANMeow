@@ -1,0 +1,26 @@
+.build/
+.swiftpm/
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+DerivedData/
+.DS_Store
+.claude/
+build/
+
+# 本地凭据与应用导出的配置，示例数据仍放在 Core/Tests 下
+.env
+.env.*
+!.env.example
+*.mobileconfig
+*.p12
+*.p8
+*.pem
+*.key
+/nodes.yaml
+/nodes-provider.yaml
+/nodes.json
+/nodes-shadowrocket.conf
+/nodes.txt
+/nodes-base64.txt
+/Proxies.list
+/*.conf

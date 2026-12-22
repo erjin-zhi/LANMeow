@@ -1,0 +1,56 @@
+#!/usr/bin/python3 -I
+# 测试用的假 networksetup：把代理设置存在 $FAKE_NS_STATE（JSON）里，输出格式与 macOS 27 的真实命令一致。
+import json, os, sys
+
+path = os.environ["FAKE_NS_STATE"]
+state = json.load(open(path))
+args = sys.argv[1:]
+cmd, rest = args[0], args[1:]
+log = os.environ.get("FAKE_NS_LOG")
+if log:
+    with open(log, "a") as f:
+        f.write(" ".join(args) + "\n")
+
+def save():
+    json.dump(state, open(path, "w"))
+
+if os.environ.get("FAKE_NS_READONLY") and cmd.startswith("-set"):
+    print("You must run this tool as root to change these settings.")
+    sys.exit(0)
+
+if cmd == "-listallnetworkservices":
+    print("An asterisk (*) denotes that a network service is disabled.")
+    for name, svc in state["services"].items():
+        print(("*" if svc.get("disabled") else "") + name)
+    sys.exit(0)
+
+svc = state["services"][rest[0]]
+kinds = {"web": "webproxy", "secureweb": "securewebproxy", "socks": "socksfirewallproxy"}
+for key, word in kinds.items():
+    if cmd == f"-get{word}":
+        p = svc[key]
+        print(f"Enabled: {'Yes' if p['on'] else 'No'}\nServer: {p['server']}\nPort: {p['port']}\nAuthenticated Proxy Enabled: 0")
+        sys.exit(0)
+    if cmd == f"-set{word}":
+        svc[key] = {"on": True, "server": rest[1], "port": int(rest[2])}
+        save(); sys.exit(0)
+    if cmd == f"-set{word}state":
+        svc[key]["on"] = rest[1] == "on"
+        save(); sys.exit(0)
+
+if cmd == "-getproxybypassdomains":
+    if svc["bypass"]:
+        print("\n".join(svc["bypass"]))
+    else:
+        print("There aren't any bypass domains set on %s." % rest[0])
+elif cmd == "-setproxybypassdomains":
+    svc["bypass"] = [] if rest[1:] == ["Empty"] else rest[1:]
+    save()
+elif cmd == "-getautoproxyurl":
+    print(f"URL: {svc['pac'] or '(null)'}\nEnabled: {'Yes' if svc['pacOn'] else 'No'}")
+elif cmd == "-setautoproxyurl":
+    svc["pac"] = rest[1]; svc["pacOn"] = True; save()
+elif cmd == "-setautoproxystate":
+    svc["pacOn"] = rest[1] == "on"; save()
+else:
+    print("unknown " + cmd, file=sys.stderr); sys.exit(4)

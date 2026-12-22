@@ -1,0 +1,119 @@
+{
+  "clients": [
+    {
+      "id": "flclash",
+      "name": "FlClash",
+      "repo": "concord-net/FlClash",
+      "summary": "多平台 Clash Meta 客户端，界面简洁，支持一键导入",
+      "platforms": {
+        "android": { "primary": "^FlClash-.*-android-arm64\\.apk$", "others": "^FlClash-.*-android-.*\\.apk$" },
+        "windows": { "primary": "^FlClash-.*-windows-amd64-setup\\.exe$", "others": "^FlClash-.*-windows-.*\\.(exe|zip)$" },
+        "macos": { "primary": "^FlClash-.*-macos-arm64\\.dmg$", "others": "^FlClash-.*-macos-.*\\.dmg$" }
+      }
+    },
+    {
+      "id": "clash-meta-android",
+      "name": "Clash Meta for Android",
+      "repo": "MetaCubeX/ClashMetaForAndroid",
+      "summary": "mihomo 官方安卓客户端",
+      "platforms": {
+        "android": { "primary": "^cmfa-.*-meta-arm64-v8a-release\\.apk$", "others": "^cmfa-.*-release\\.apk$" }
+      }
+    },
+    {
+      "id": "clash-verge-rev",
+      "name": "Clash Verge Rev",
+      "repo": "clash-verge-rev/clash-verge-rev",
+      "summary": "常用的桌面 Clash 客户端",
+      "platforms": {
+        "windows": { "primary": "^Clash\\.Verge_.*_x64-setup\\.exe$", "others": "^Clash\\.Verge_.*-setup\\.exe$" },
+        "macos": { "primary": "^Clash\\.Verge_.*_aarch64\\.dmg$", "others": "^Clash\\.Verge_.*\\.dmg$" }
+      }
+    },
+    {
+      "id": "clash-party",
+      "name": "Clash Party",
+      "repo": "mihomo-party-org/clash-party",
+      "summary": "原 Mihomo Party，功能齐全的桌面客户端",
+      "platforms": {
+        "windows": { "primary": "^clash-party-windows-.*-x64-setup\\.exe$", "others": "^clash-party-(windows|win7)-.*\\.(exe|7z)$" },
+        "macos": { "primary": "^clash-party-macos-.*-arm64\\.pkg$", "others": "^clash-party-(macos|catalina)-.*\\.pkg$" }
+      }
+    },
+    {
+      "id": "clashx-meta",
+      "name": "ClashX Meta",
+      "repo": "MetaCubeX/ClashX.Meta",
+      "summary": "常驻菜单栏的轻量 Mac 客户端",
+      "platforms": {
+        "macos": { "primary": "^ClashX\\.Meta\\.zip$" }
+      }
+    },
+    {
+      "id": "v2rayng",
+      "name": "v2rayNG",
+      "repo": "2dust/v2rayNG",
+      "summary": "常用的 V2Ray / Xray 安卓客户端",
+      "platforms": {
+        "android": { "primary": "^v2rayNG_[0-9.]+_arm64-v8a\\.apk$", "others": "^v2rayNG_.*\\.apk$" }
+      }
+    },
+    {
+      "id": "v2rayn",
+      "name": "v2rayN",
+      "repo": "2dust/v2rayN",
+      "summary": "常用的 V2Ray / Xray 桌面客户端",
+      "platforms": {
+        "windows": { "primary": "^v2rayN-windows-64\\.zip$", "others": "^v2rayN-windows-.*\\.zip$" },
+        "macos": { "primary": "^v2rayN-macos-arm64\\.dmg$", "others": "^v2rayN-macos-.*\\.(dmg|zip)$" }
+      }
+    },
+    {
+      "id": "hiddify",
+      "name": "Hiddify",
+      "repo": "hiddify/hiddify-app",
+      "summary": "基于 sing-box 的多协议客户端，上手简单",
+      "platforms": {
+        "android": { "primary": "^Hiddify-Android-arm64\\.apk$", "others": "^Hiddify-Android-.*\\.apk$" },
+        "windows": { "primary": "^Hiddify-Windows-Setup-x64\\.exe$", "others": "^Hiddify-Windows-.*\\.(exe|zip|Msix)$" },
+        "macos": { "primary": "^Hiddify-MacOS\\.dmg$", "others": "^Hiddify-MacOS.*\\.(dmg|pkg)$" }
+      }
+    },
+    {
+      "id": "sing-box",
+      "name": "sing-box",
+      "repo": "SagerNet/sing-box",
+      "summary": "sing-box 官方图形客户端（SFA / SFW / SFM）",
+      "platforms": {
+        "android": { "primary": "^SFA-[0-9.]+-arm64-v8a\\.apk$", "others": "^SFA-.*\\.apk$" },
+        "windows": { "primary": "^SFW-.*-x64\\.exe$", "others": "^SFW-.*\\.exe$" },
+        "macos": { "primary": "^SFM-.*-Apple\\.pkg$", "others": "^SFM-.*-(Intel|Universal)\\.pkg$" }
+      }
+    },
+    {
+      "id": "nekobox",
+      "name": "NekoBox",
+      "repo": "MatsuriDayo/NekoBoxForAndroid",
+      "summary": "基于 sing-box 的安卓客户端",
+      "platforms": {
+        "android": { "primary": "^NekoBox-.*-arm64-v8a\\.apk$", "others": "^NekoBox-.*\\.apk$" }
+      }
+    }
+  ],
+  "directDownloads": [
+    {
+      "id": "surge",
+      "name": "Surge Mac",
+      "summary": "官网直连下载 ZIP 安装包，解压后将 Surge 拖入「应用程序」。",
+      "platform": "macos",
+      "url": "https://dl.nssurge.com/mac/v6/Surge-latest.zip"
+    }
+  ],
+  "ios": [
+    { "name": "Shadowrocket", "id": 932747118, "price": "付费", "summary": "小火箭，最常用的 iOS 代理客户端" },
+    { "name": "Surge", "id": 1442620678, "usStoreSlug": "surge-6", "price": "含 App 内购买", "summary": "免费下载" },
+    { "name": "Stash", "id": 1596063349, "price": "付费", "summary": "兼容 Clash 配置" },
+    { "name": "Quantumult X", "id": 1443988620, "price": "付费", "summary": "老牌 iOS 代理工具" },
+    { "name": "Loon", "id": 1373567447, "price": "付费", "summary": "规则代理工具" }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "fill" : { "solid" : "extended-srgb:0.07059,0.46667,0.99216,1.00000" },
+  "groups" : [
+    {
+      "name" : "LANMeow",
+      "layers" : [
+        {
+          "image-name" : "LANMeow.png",
+          "name" : "懒喵 LANMeow",
+          "glass" : false,
+          "position" : {
+            "scale" : 1.05,
+            "translation-in-points" : [ 0, 0 ]
+          }
+        }
+      ],
+      "shadow" : { "kind" : "none", "opacity" : 0 },
+      "translucency" : { "enabled" : false, "value" : 0 }
+    }
+  ],
+  "supported-platforms" : {
+    "squares" : [ "macOS" ]
+  }
+}
