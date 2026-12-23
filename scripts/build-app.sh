@@ -38,6 +38,10 @@ if [ "$CONFIG" = release ]; then
   strip -S -x "$APP/Contents/MacOS/$EXECUTABLE"
 fi
 cp "$PLIST" "$APP/Contents/Info.plist"
+mkdir -p "$APP/Contents/Frameworks"
+# 保留 Sparkle 的版本链接、安装助手和 XPC 服务及其原签名。
+ditto "$BIN/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
+cp "$ROOT/App/.build/artifacts/sparkle/Sparkle/LICENSE" "$APP/Contents/Resources/Sparkle-LICENSE.txt"
 # Core 的资源包括脚本模板、落地页、客户端清单和图标。
 cp -R "$BIN/ProxyBeamCore_ProxyBeamCore.bundle" "$APP/Contents/Resources/"
 # 应用图标：有 Xcode 时把 AppIcon.icon 编译成 Assets.car 和 AppIcon.icns；

@@ -276,7 +276,7 @@ swift run pbeam-serve               # 探测后启动服务并打印各平台命
 - **二维码**：Core Image 的 `CIQRCodeGenerator`，不需要第三方库。
 - **下载中转**：AsyncHTTPClient（和 Hummingbird 同属 SwiftNIO，响应体可以直接按 ByteBuffer 流式转发），出站代理设为本机探测到的 HTTP 端口，没有 HTTP 时用 SOCKS5。
 - **代理探测**：调用 `/usr/sbin/lsof`，协议探测用 `Network.framework`。
-- **签名与分发**：自己用，不上架 App Store。不开 App Sandbox，否则无法运行 `lsof` 和监听局域网端口。
+- **签名与分发**：通过 GitHub Releases 分发，使用本地签名，未公证。应用不开 App Sandbox。
 - **系统权限**：
   - 要在 `Info.plist` 里写 `NSLocalNetworkUsageDescription`，第一次运行时系统会弹「本地网络」授权。
   - 第一次监听端口时，防火墙可能询问是否允许传入连接。
@@ -521,9 +521,19 @@ App/Sources/ProxyBeam/Views/NodesView.swift        「节点」页
 scripts/build-app.sh --open    # 编译 Release，生成 build/懒喵 LANMeow.app 并打开
 ```
 
-- App 包：`App/`（SwiftPM 可执行目标，没有用 Xcode 工程）。脚本把可执行文件、`Info.plist`（含 `NSLocalNetworkUsageDescription`）、Core 的资源包组装成 `.app`，再做 ad-hoc 签名。
+- App 包：`App/`（SwiftPM 可执行目标，没有用 Xcode 工程）。脚本把可执行文件、`Info.plist`、Core 资源包与 Sparkle 框架组装成 `.app`，再做 ad-hoc 签名。
 - 不上架、不开沙盒。第一次运行时，系统可能询问「本地网络」权限，防火墙开着时也会询问是否允许传入连接。
 - 调试命令行仍然可用：`cd Core && swift run pbeam-serve --ssid <Wi-Fi> --wifi-password <密码>`。
+
+#### 发布可自动更新的版本
+
+从 v0.2.0 起，应用菜单、菜单栏弹窗和设置共用一个 [Sparkle](https://sparkle-project.org/documentation/) 更新器。默认每天检查，用户可选择退出时安装。版本清单来自 GitHub 最新正式版的 `appcast.xml`，清单内的 ZIP 链接固定到该版本的标签。
+
+1. 在 `App/Support/Info.plist` 更新 `CFBundleShortVersionString` 并递增 `CFBundleVersion`。后者是 Sparkle 比较新旧的构建号。
+2. 运行 `scripts/package-update.sh`。脚本从本机钥匙串使用与 Bundle ID 同名的 Sparkle 密钥，核对内置公钥、解压后的应用签名、清单和更新包签名。首次使用时 macOS 可能要求允许签名工具访问钥匙串。构建普通应用无需私钥。
+3. 将 `build/releases/v<版本号>/` 里本次生成的 ZIP、对应的 `.sha256` 和 `appcast.xml` 一起上传至同名的 GitHub Release，确认附件齐全后再发布为最新正式版。签名后不要重新压缩 ZIP 或编辑清单。
+
+请单独保管更新签名密钥的离线备份，切勿把私钥放进仓库或上传为发布附件。启用签名清单后，直接换掉公钥会导致已安装版本无法验证新版本。
 
 ### 15.2 各部分
 

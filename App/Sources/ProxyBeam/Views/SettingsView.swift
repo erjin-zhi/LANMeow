@@ -2,6 +2,7 @@ import ProxyBeamCore
 import SwiftUI
 
 struct SettingsView: View {
+    let updates: SoftwareUpdates
     @Environment(AppModel.self) private var model
     @State private var portText = ""
     @State private var portError: String?
@@ -60,6 +61,7 @@ struct SettingsView: View {
             } footer: {
                 Text("超过上限时，先删掉最久没用的文件。")
             }
+            SoftwareUpdateSettings(updates: updates)
         }
         .formStyle(.grouped)
         .frame(width: 460)

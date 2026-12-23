@@ -4,6 +4,7 @@ import SwiftUI
 
 /// 菜单栏弹层：当前代理、二维码、复制命令、打开主窗口、启停服务。
 struct MenuBarPanel: View {
+    let updates: SoftwareUpdates
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
     @Namespace private var glass
@@ -92,11 +93,14 @@ struct MenuBarPanel: View {
             }
             .buttonStyle(.glass)
 
-            Button("退出\(ProductName.display)") { NSApp.terminate(nil) }
-                .buttonStyle(.borderless)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .keyboardShortcut("q")
+            HStack {
+                CheckForUpdatesButton(updates: updates)
+                Spacer()
+                Button("退出\(ProductName.display)") { NSApp.terminate(nil) }
+                    .keyboardShortcut("q")
+            }
+            .buttonStyle(.borderless)
+            .foregroundStyle(.secondary)
         }
         .padding(16)
         .frame(width: 320)
