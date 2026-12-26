@@ -14,14 +14,24 @@
 </p>
 
 <p align="center">
-  <a href="#手机扫码">手机扫码</a> · <a href="#电脑接入">电脑接入</a> · <a href="#客户端下载">代下载</a> · <a href="#节点分享">限时分享</a>
+  <a href="#快捷安装">快捷安装</a> · <a href="#手机扫码">手机扫码</a> · <a href="#电脑接入">电脑接入</a> · <a href="#客户端下载">代下载</a> · <a href="#节点分享">限时分享</a>
 </p>
+
+## 快捷安装
+
+推荐使用 [Homebrew](https://github.com/erjin-zhi/homebrew-tap) 一键安装（会自动解除首次打开的系统隔离拦截）：
+
+```bash
+brew tap erjin-zhi/tap
+brew trust erjin-zhi/tap # Homebrew 7+ 首次需要
+brew install --cask lanmeow
+```
+
+也可以前往 [GitHub Releases](https://github.com/erjin-zhi/LANMeow/releases/latest) 手动下载 ZIP，解压后将「懒喵 LANMeow」拖入「应用程序」（手动下载因采用本地签名未经 Apple 公证，首次打开可能需在系统设置中放行）。
 
 ## 从 Mac 菜单栏开始
 
-只需在提供代理的 Mac 上安装懒喵。解压下载的 ZIP，把「懒喵 LANMeow」拖进「应用程序」。当前版本采用本地签名，未经 Apple 公证，首次打开时系统可能会拦截。
-
-让设备连到同一个可信局域网，在 Surge、Clash 等代理工具里开启「允许局域网连接」。
+只需在提供代理的 Mac 上安装懒喵。让设备连到同一个可信局域网，在 Surge、Clash 等代理工具里开启「允许局域网连接」。
 
 打开懒喵，它会自动找到可用的代理。以后点一下菜单栏图标，就能调出二维码和命令。
 
